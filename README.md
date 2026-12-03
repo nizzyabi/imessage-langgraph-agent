@@ -6,6 +6,8 @@ This starter helps customers of a fictional software product set up integrations
 
 ## Deploy
 
+In Keiki, create an agent with an **external** harness and copy its ID. Set `KEIKI_AGENT_ID` to that ID and set `OPENAI_API_KEY` before starting the server.
+
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/nizzyabi/imessage-langgraph-agent)
 
 Or use Node.js 24:
@@ -15,12 +17,12 @@ git clone https://github.com/nizzyabi/imessage-langgraph-agent.git
 cd imessage-langgraph-agent
 npm ci
 cp .env.example .env
+# Set KEIKI_AGENT_ID and OPENAI_API_KEY in .env before starting.
 npm run dev
 ```
 
-1. In Keiki, create an agent with an **external** harness. Copy its ID into `KEIKI_AGENT_ID` in your local or hosted environment, and set `OPENAI_API_KEY`.
-2. In [push mode](https://onkeiki.com/docs/external-harness#configure-an-agent), set the dispatch URL to `https://your-app.example.com/keiki/turn`. For local development use a public HTTPS tunnel to port 3000. Keiki’s platform signature is verified by default; if you generate a signing secret, set the same value as `KEIKI_SIGNING_SECRET` on the server.
-3. [Attach an iMessage line](https://onkeiki.com/docs/channels#imessage-lines). Text “Help me connect GitHub”, then “What plan do I need?” The follow-up should get GitHub’s plan requirements without restating the product.
+1. In [push mode](https://onkeiki.com/docs/external-harness#configure-an-agent), set the dispatch URL to `https://your-app.example.com/keiki/turn`. For local development use a public HTTPS tunnel to port 3000. Keiki’s platform signature is verified by default; if you generate a signing secret, set the same value as `KEIKI_SIGNING_SECRET` on the server.
+2. [Attach an iMessage line](https://onkeiki.com/docs/channels#imessage-lines). Text “Help me connect GitHub”, then “What plan do I need?” The follow-up should get GitHub’s plan requirements without restating the product.
 
 For any Docker host, run `docker build -t imessage-langgraph-agent .`, then `docker run --env-file .env -p 3000:3000 imessage-langgraph-agent`. Put an HTTPS reverse proxy or tunnel in front of the container.
 
