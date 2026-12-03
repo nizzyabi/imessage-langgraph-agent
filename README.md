@@ -62,7 +62,9 @@ The tests use signed Keiki requests and fake model and turn API responses; they 
 
 ## FAQ
 
-**Will memory survive a restart?** No. This starter uses LangGraph’s in-process `MemorySaver` and one server replica. Use a durable checkpointer and a shared work queue before running multiple replicas or relying on restart-safe processing. Start with an empty conversation when testing the demo’s memory.
+**Will memory survive a restart?** No. The in-process `MemorySaver` keeps the latest checkpoint per thread and up to 24 recent customer and assistant messages, excluding finished tool calls and results. It retains up to 128 threads and evicts the least recently used idle thread when it needs room. A restart clears all memory.
+
+For production, install `@langchain/langgraph-checkpoint-postgres` and initialize its `PostgresSaver` with your database connection string. Run `setup()` before serving traffic and pass the saver to `createAgent(checkpointer)` in `src/server.ts`. The message window still applies; configure retention for old checkpoints in your database. Use a shared work queue before running multiple replicas or relying on restart-safe processing.
 
 **Does the agent make account changes?** No. It only looks up setup instructions; the customer or their admin approves and connects integrations in the product.
 

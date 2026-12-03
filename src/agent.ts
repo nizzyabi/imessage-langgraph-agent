@@ -1,10 +1,11 @@
 import { HumanMessage, SystemMessage, type BaseMessage, type AIMessage } from '@langchain/core/messages'
 import type { RunnableConfig } from '@langchain/core/runnables'
 import { tool } from '@langchain/core/tools'
-import { END, MemorySaver, MessagesAnnotation, START, StateGraph } from '@langchain/langgraph'
+import { addMessages, Annotation, END, START, StateGraph, type BaseCheckpointSaver } from '@langchain/langgraph'
 import { ToolNode } from '@langchain/langgraph/prebuilt'
 import { ChatOpenAI } from '@langchain/openai'
 import { z } from 'zod'
+import { BoundedMemorySaver } from './memory.ts'
 
 const instructions = `You are the iMessage setup assistant for Northstar, a fictional team-workspace product.
 Help customers set up one integration at a time. Use lookup_integration for setup and eligibility facts;
@@ -34,8 +35,22 @@ const tools = [
 
 type InvokeModel = (messages: BaseMessage[], config: RunnableConfig) => Promise<AIMessage>
 
-export function buildAgent(invoke: InvokeModel, checkpointer = new MemorySaver()) {
-  return new StateGraph(MessagesAnnotation)
+const state = Annotation.Root({
+  messages: Annotation<BaseMessage[]>({
+    default: () => [],
+    reducer: (previous, update) => {
+      const messages = addMessages(previous, update)
+      const latest = messages.at(-1)
+      if (latest?.type !== 'human' && (latest?.type !== 'ai' || (latest as AIMessage).tool_calls?.length)) return messages
+      const recent = messages.filter(message => message.type === 'human'
+        || (message.type === 'ai' && !(message as AIMessage).tool_calls?.length)).slice(-24)
+      return recent[0]?.type === 'ai' ? recent.slice(1) : recent
+    },
+  }),
+})
+
+export function buildAgent(invoke: InvokeModel, checkpointer: BaseCheckpointSaver = new BoundedMemorySaver()) {
+  return new StateGraph(state)
     .addNode('model', async (state, config) => ({
       messages: [await invoke([new SystemMessage(instructions), ...state.messages], config)],
     }))
@@ -49,24 +64,27 @@ export function buildAgent(invoke: InvokeModel, checkpointer = new MemorySaver()
     .compile({ checkpointer })
 }
 
-export function createAgent() {
+export function createAgent(checkpointer?: BaseCheckpointSaver) {
   const model = new ChatOpenAI({
     model: process.env.OPENAI_MODEL || 'gpt-4.1-mini',
     configuration: { baseURL: process.env.OPENAI_BASE_URL || undefined },
     timeout: 30_000,
     maxRetries: 0,
   }).bindTools(tools)
-  return buildAgent((messages, config) => model.invoke(messages, config))
+  return buildAgent((messages, config) => model.invoke(messages, config), checkpointer)
 }
 
 export type Agent = ReturnType<typeof buildAgent>
 
 export async function askAgent(agent: Agent, scope: string, text: string, signal: AbortSignal): Promise<string> {
-  const result = await agent.invoke({ messages: [new HumanMessage(text)] }, {
+  const invoke = () => agent.invoke({ messages: [new HumanMessage(text)] }, {
     configurable: { thread_id: scope },
     recursionLimit: 8,
     signal,
   })
+  const result = agent.checkpointer instanceof BoundedMemorySaver
+    ? await agent.checkpointer.run(scope, invoke)
+    : await invoke()
   const final = result.messages.at(-1)
   if (final?.type !== 'ai' || (final as AIMessage).tool_calls?.length || !final.text.trim()) {
     throw new Error('no_agent_reply')
