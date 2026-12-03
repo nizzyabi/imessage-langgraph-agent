@@ -6,12 +6,12 @@ This starter helps customers of a fictional software product set up integrations
 
 ## Deploy
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Mail-0/imessage-langgraph-agent)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/nizzyabi/imessage-langgraph-agent)
 
 Or use Node.js 24:
 
 ```sh
-git clone https://github.com/Mail-0/imessage-langgraph-agent.git
+git clone https://github.com/nizzyabi/imessage-langgraph-agent.git
 cd imessage-langgraph-agent
 npm ci
 cp .env.example .env
