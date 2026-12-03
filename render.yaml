@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: imessage-langgraph-agent
+    runtime: docker
+    healthCheckPath: /
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4.1-mini
+      - key: KEIKI_AGENT_ID
+        sync: false
+      - key: KEIKI_SIGNING_SECRET
+        sync: false
